@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#02070c"><meta name="referrer" content="no-referrer"><link rel="icon" href="data:,"><title>JARVIS · Glance</title>
+<style>
+:root{--c:#3ef2ff;--a:#ffb23e;--r:#ff5a5a;--ok:#4dff9a;--bg:#02070c;--t:#d6f3ff;--dim:#6f9aa8;--e:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0}html{background-color:#02070c;min-height:100%;background:#02070c radial-gradient(ellipse at 50% 0,#072636,var(--bg) 70%) fixed;color:var(--t);font:16px/1.35 "Rajdhani","Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:max(12px,env(safe-area-inset-top)) 12px 28px;max-width:640px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;padding:4px 2px 12px;border-bottom:1px solid rgba(62,242,255,.15);margin-bottom:12px}
+.brand{font-weight:700;letter-spacing:.3em;color:var(--c);text-shadow:0 0 10px rgba(62,242,255,.6)}
+.clk{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}.clk b{display:block;font-size:1.5rem;color:#eaffff;text-shadow:0 0 10px var(--c);line-height:1}.clk small{font-size:.7rem;letter-spacing:.2em;color:var(--dim)}
+.st{font-size:.7rem;letter-spacing:.15em;color:var(--dim);margin:-6px 2px 10px}.st.err{color:var(--r)}
+section{position:relative;margin-bottom:12px;border:1px solid rgba(62,242,255,.35);background:linear-gradient(135deg,rgba(8,42,62,.85),rgba(3,18,29,.8));
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));animation:in .45s var(--e) both}
+section h2{display:flex;align-items:center;gap:8px;font-size:.85rem;letter-spacing:.2em;color:var(--c);padding:7px 12px;background:linear-gradient(90deg,rgba(62,242,255,.15),transparent);border-bottom:1px solid rgba(62,242,255,.25)}
+section h2 span{margin-left:auto;color:var(--a);font-size:.72rem;letter-spacing:.1em}
+.bd{padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;gap:10px;align-items:baseline;min-width:0}.row .tx{flex:1;min-width:0;overflow-wrap:anywhere}.row .m{color:var(--a);font-size:.85rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.todo .row{font-size:1.25rem;padding:6px 8px;border-left:3px solid var(--c);background:rgba(62,242,255,.05);align-items:center}
+.box{width:20px;height:20px;border:2px solid var(--c);border-radius:4px;flex:none}
+.task{border-left:3px solid var(--a);padding:4px 8px;background:rgba(255,178,62,.05)}.task.done{border-color:var(--ok);opacity:.75}.task.error{border-color:var(--r)}
+.task .tt{color:#fff;font-weight:600}.task .tm{font-size:.75rem;color:var(--dim)}.bar{height:4px;background:rgba(62,242,255,.12);margin-top:4px}.bar i{display:block;height:100%;background:var(--a);box-shadow:0 0 6px var(--a)}
+.task.done .bar i{background:var(--ok)}
+.focus{font-size:1.15rem;color:#fff}.focus:before{content:"“";color:var(--a)}.focus:after{content:"”";color:var(--a)}
+.res{border-left:3px solid var(--ok);padding:3px 8px;font-size:.95rem}.res.wait{border-color:var(--a)}
+h3{font-size:.72rem;letter-spacing:.2em;color:var(--a);margin-top:4px;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font-size:.85rem}td{padding:3px 4px;border-bottom:1px solid rgba(62,242,255,.08);vertical-align:top}td:first-child{color:var(--c);white-space:nowrap}
+.up .row{padding:4px 0;border-bottom:1px solid rgba(62,242,255,.08)}.up .k{font-size:.65rem;letter-spacing:.15em;color:var(--dim);width:4.5em;flex:none}.up .near .m{color:var(--r)}
+.empty{color:var(--dim);font-size:.8rem;letter-spacing:.15em;text-align:center;padding:6px}
+.gate{display:grid;place-items:center;min-height:70vh;text-align:center;gap:12px}.gate input{background:#031520;border:1px solid var(--c);color:#fff;padding:10px;font-size:1rem;width:100%;max-width:280px}
+.gate button{background:none;border:1px solid var(--c);color:var(--c);padding:8px 18px;letter-spacing:.2em}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){section{animation:none}}
+</style></head><body>
+<header><div class="brand">J.A.R.V.I.S.</div><div class="clk"><b id="clock">--:--</b><small id="date"></small></div></header>
+<div id="st" class="st">CONNECTING…</div><main id="main"></main>
+<script>
+// Glance view: read-only, polls Supabase REST every 10s. Secret access code comes from #key= (stored locally, then stripped from the URL).
+const URL_='https://djhrktzfdorstcfgoyou.supabase.co/rest/v1',PUB='sb_publishable_CGE38Sb9neuCBh07MTsnDw_RmVsDF_L',H=36e5;
+{const m=location.hash.match(/key=([a-f0-9]{16,})/i);if(m){localStorage.setItem('jarvis_key',m[1]);history.replaceState(null,'',location.pathname+location.search)}}
+const $=id=>document.getElementById(id),E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=String(x);return e};
+const cd=t=>{let s=(new Date(t)-Date.now())/1e3;if(s<0)return'NOW';const d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0;return d?`${d}d ${h}h`:h?`${h}h ${m}m`:`${m}m`};
+const ago=t=>{const s=(Date.now()-new Date(t))/1e3;return s<60?`${s|0}s ago`:s<3600?`${s/60|0}m ago`:`${s/3600|0}h ago`};
+// same row rules as the HUD: data.done hides; data.display = panel fallback; expiry by data.expires_at / ttl / default lifetime
+const kindOf=u=>u.data?.done===true?'done':(u.data?.display||u.panel);
+const alive=(u,defH)=>{const d=u.data||{};if(d.expires_at)return new Date(d.expires_at)>Date.now();return Date.now()-new Date(u.created_at)<(d.ttl_s>0?d.ttl_s*1e3:defH*H)};
+let rows=[],key=localStorage.getItem('jarvis_key');
+function tick(){const d=new Date();$('clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('date').textContent=d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}).toUpperCase();document.querySelectorAll('[data-due]').forEach(e=>e.textContent=cd(e.dataset.due))}
+setInterval(tick,1000);tick();
+function gate(msg){$('st').textContent=msg||'ACCESS CODE REQUIRED';const g=E('div','gate'),i=E('input'),b=E('button',null,'UNLOCK');i.type='password';i.placeholder='access code';i.autocomplete='off';
+  b.onclick=()=>{if(i.value.trim()){localStorage.setItem('jarvis_key',i.value.trim());location.reload()}};g.append(E('div','brand','ACCESS CODE'),i,b);$('main').replaceChildren(g)}
+async function poll(){if(!key)return gate();try{const r=await fetch(`${URL_}/jarvis_updates?select=id,created_at,source,panel,title,body,status,data&order=id.desc&limit=800`,{headers:{apikey:PUB,'x-jarvis-key':key},cache:'no-store'});
+    if(r.status===401||r.status===403)return gate('ACCESS DENIED');if(!r.ok)throw new Error('HTTP '+r.status);rows=await r.json();
+    if(!rows.length){$('st').textContent='NO DATA (check access code)';}else{$('st').className='st';$('st').textContent='LIVE · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}render()}
+  catch(e){$('st').className='st err';$('st').textContent='OFFLINE · '+e.message}}
+const sec=(title,sub,cls)=>{const s=E('section',cls),h=E('h2',null,title);if(sub!=null)h.append(E('span',null,sub));const b=E('div','bd');s.append(h,b);return[s,b]};
+function todos(){const m=new Map();[...rows].reverse().filter(u=>kindOf(u)==='todo').forEach(u=>{const d=u.data||{};if(d.action==='clear')m.clear();else if(d.action==='done')m.delete(String(d.id));else if(d.action==='add'&&d.id!=null)m.set(String(d.id),d.text??u.title??'')});return m}
+function blocks(b,el){(b||[]).forEach(x=>{if(!x||typeof x!=='object')return;const t=x.type;
+  if(t==='heading')el.append(E('h3',null,x.text??''));
+  else if(t==='list'||t==='checklist')(x.items||[]).forEach(i=>{const o=typeof i==='object'&&i?i:{text:i};if(o.done)return;const r=E('div','row');r.append(E('span','tx','• '+(o.text??'')));if(o.meta)r.append(E('span','m',o.meta));el.append(r)});
+  else if(t==='table'){const tb=E('table');(x.rows||[]).slice(0,20).forEach(rw=>{const tr=E('tr');(Array.isArray(rw)?rw:Object.values(rw||{})).forEach(c=>tr.append(E('td',null,c??'')));tb.append(tr)});el.append(tb)}
+  else if(t==='kv'){(Array.isArray(x.items)?x.items:Object.entries(x.data||{})).forEach(([k,v])=>{const r=E('div','row');r.append(E('span','tx',k),E('span','m',v));el.append(r)})}
+  else if(t==='countdown'){const r=E('div','row'),m=E('span','m',cd(x.to));m.dataset.due=x.to;r.append(E('span','tx',x.label??''),m);el.append(r)}
+  else if(t==='stat'||t==='progress'||t==='gauge'){const r=E('div','row');r.append(E('span','tx',x.label??x.title??''),E('span','m',(x.value??'')+(x.unit||'')));el.append(r)}
+  else if(t==='text'||t==='markdown'||!['image','map','chart','link'].includes(t)){if(x.text)el.append(E('div','tx',String(x.text).replace(/[#*`]/g,'')))}})}
+function render(){const M=$('main'),out=[];const by=k=>rows.filter(u=>kindOf(u)===k);
+  // TO-DO
+  const td=todos();if(td.size){const[s,b]=sec('TO-DO',td.size+' open','todo');td.forEach(t=>{const r=E('div','row');r.append(E('span','box'),E('span','tx',t));b.append(r)});out.push(s)}
+  // NOW EXECUTING (focus + action/result grouped by task_id)
+  const f=by('focus').find(u=>alive(u,6)),res=by('result'),tasks=new Map();[...by('action')].reverse().forEach(u=>{const id=u.data?.task_id||u.source||'task';const g=tasks.get(id)||{id,n:0};g.last=u;g.n++;tasks.set(id,g)});
+  const live=[...tasks.values()].map(g=>{const d=g.last.data||{},rr=res.find(r=>r.data?.task_id===g.id&&new Date(r.created_at)>=new Date(g.last.created_at));const state=rr?(rr.status==='error'?'error':'done'):(d.state||'running');return{...g,d,state,rr}})
+    .filter(g=>{const age=Date.now()-new Date((g.rr||g.last).created_at);return g.state==='running'?age<2*H:age<20*60e3}).reverse().slice(0,5);
+  if(f||live.length){const[s,b]=sec('NOW EXECUTING',live.filter(g=>g.state==='running').length+' running');
+    if(f){b.append(E('div','focus',f.title||''));const r=res.find(x=>f.data?.task_id&&x.data?.task_id===f.data.task_id);b.append(E('div','res'+(r?'':' wait'),r?r.title:'working…'))}
+    live.forEach(g=>{const n=+g.d.step||g.n,tot=Math.max(+g.d.total||n,1),p=g.state==='done'?1:n/tot,t=E('div','task '+g.state);t.append(E('div','tt',g.rr?g.rr.title:g.last.title),E('div','tm',`${g.id} · ${n}/${tot} · ${g.state} · ${ago((g.rr||g.last).created_at)}`));
+      const bar=E('div','bar'),i=E('i');i.style.width=(p*100)+'%';bar.append(i);t.append(bar);b.append(t)});out.push(s)}
+  // SCHOOL: show tile key 'school' (newest row per key) + school windows
+  const sb=rows.find(u=>kindOf(u)==='block'&&u.data?.key==='school');if(sb&&!sb.data.close&&alive(sb,24)){const[s,b]=sec(sb.data.title||'SCHOOL',ago(sb.created_at));blocks(sb.data.blocks,b);out.push(s)}
+  const W=new Map();[...rows].reverse().filter(u=>kindOf(u)==='window').forEach(u=>{const d=u.data||{},id=d.window_id;if(!id)return;let w=W.get(id);
+    if(d.action==='open')w={title:d.title||u.title||id,kind:d.kind,items:(d.items||[]).map(x=>typeof x==='string'?{text:x}:x)};else if(d.action==='close'){W.delete(id);return}
+    else if(w&&d.action==='update'){if(d.title)w.title=d.title;if(d.kind)w.kind=d.kind;if(d.items)w.items=d.items.map(x=>typeof x==='string'?{text:x}:x)}else if(w&&d.action==='append')w.items.push(...(d.items||[]).map(x=>typeof x==='string'?{text:x}:x));
+    else if(w&&d.action==='item_status'){const it=w.items.find((x,i)=>(x.id??String(i))==d.item_id);if(it&&d.status)it.status=d.status}if(w)W.set(id,w)});
+  W.forEach(w=>{if(w.kind!=='school')return;const[s,b]=sec(w.title,null);w.items.filter(i=>i.status!=='done').sort((a,c)=>new Date(a.due||8e15)-new Date(c.due||8e15)).forEach(i=>{const r=E('div','row');r.append(E('span','tx',i.text));if(i.due){const m=E('span','m',cd(i.due));m.dataset.due=i.due;r.append(m)}b.append(r)});out.push(s)});
+  // UPCOMING
+  const um=new Map();[...rows].reverse().filter(u=>kindOf(u)==='upcoming'&&u.data?.id).forEach(u=>um.set(u.data.id,u.data));
+  const up=[...um.values()].filter(d=>!d.removed&&d.when&&new Date(d.expires_at||d.when)>Date.now()).sort((a,b)=>new Date(a.when)-new Date(b.when)).slice(0,10);
+  if(up.length){const[s,b]=sec('UPCOMING',up.length,'up');up.forEach(d=>{const r=E('div','row'+((new Date(d.when)-Date.now())<2*864e5?' near':'')),m=E('span','m',cd(d.when));m.dataset.due=d.when;r.append(E('span','k',(d.kind||'event').toUpperCase()),E('span','tx',d.title),m);b.append(r)});out.push(s)}
+  if(!out.length){const[s,b]=sec('ALL CLEAR',null);b.append(E('div','empty','NOTHING PENDING'));out.push(s)}
+  // only replace when content changed (no animation replays on identical polls)
+  const sig=out.map(s=>s.textContent).join('|');if(M.dataset.sig!==sig){M.dataset.sig=sig;M.replaceChildren(...out)}}
+poll();setInterval(poll,10000);
+</script></body></html>
